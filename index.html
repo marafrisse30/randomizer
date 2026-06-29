@@ -642,7 +642,7 @@ SL-1005, Ulyana Kim</textarea>
             <div class="overlay-id" id="overlayId">SL-----</div>
             <div class="overlay-name" id="overlayName">Winner Name</div>
             <div class="overlay-company" id="overlayCompany">Agency Name</div>
-            <button class="primary" onclick="closeWinnerOverlay()">CONTINUE</button>
+            <div class="buttons"><button class="secondary" onclick="redrawWinner()">REDRAW</button><button class="primary" onclick="confirmWinner()">CONFIRM WINNER</button></div>
         </div>
     </div>
 
@@ -693,6 +693,8 @@ SL-1005, Ulyana Kim</textarea>
         ];
 
         let currentPrizeIndex = 0;
+let pendingWinner=null;
+let pendingPrize=null;
 
         function parseParticipants(raw) {
             return raw
@@ -788,15 +790,8 @@ SL-1005, Ulyana Kim</textarea>
                     winnerNumber.textContent = finalWinner.id;
                     winnerName.textContent = finalWinner.name;
 
-                    winners.push({
-                        id: finalWinner.id,
-                        name: finalWinner.name,
-                        prize: prize.name,
-                        company: finalWinner.company || "",
-                        date: new Date().toLocaleString()
-                    });
-
-                    localStorage.setItem("skyLevelWinners", JSON.stringify(winners));
+                    pendingWinner=finalWinner;
+                    pendingPrize=prize;
 
                     winnerNumber.classList.add("flash");
 
@@ -827,9 +822,26 @@ SL-1005, Ulyana Kim</textarea>
             document.getElementById("winnerOverlay").classList.add("show");
         }
 
-        function closeWinnerOverlay() {
-            document.getElementById("winnerOverlay").classList.remove("show");
-            autoMoveToNextPrize();
+        
+function confirmWinner(){
+if(!pendingWinner)return;
+winners.push({id:pendingWinner.id,name:pendingWinner.name,prize:pendingPrize.name,company:pendingWinner.company||"",date:new Date().toLocaleString()});
+localStorage.setItem("skyLevelWinners",JSON.stringify(winners));
+document.getElementById("winnerOverlay").classList.remove("show");
+pendingWinner=null;pendingPrize=null;autoMoveToNextPrize();}
+function redrawWinner(){
+if(!pendingWinner)return;
+participants=participants.filter(p=>p.id!==pendingWinner.id);
+const raw=participants.map(p=>[p.id,p.name,p.company].filter(Boolean).join(", ")).join("\n");
+localStorage.setItem("skyLevelParticipantsRaw",raw);
+document.getElementById("participantsInput").value=raw;
+document.getElementById("winnerOverlay").classList.remove("show");
+document.getElementById("winnerNumber").textContent = "SL-----";
+document.getElementById("winnerName").textContent = "Ready to start";
+pendingWinner=null;pendingPrize=null;
+}
+function closeWinnerOverlay() {
+            
         }
 
         function autoMoveToNextPrize() {
